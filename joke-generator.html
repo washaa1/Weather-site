@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Joke Generator</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Courier New', monospace;
+    background: #0a0e0d;
+    color: #b8bbb8;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.container {
+    width: 100%;
+    max-width: 600px;
+}
+
+.card {
+    background: #121514;
+    padding: 60px 40px;
+    border: 1px solid #2a3229;
+    border-radius: 2px;
+    backdrop-filter: blur(10px);
+}
+
+h1 {
+    color: #4a9d6f;
+    font-size: 2.5rem;
+    font-weight: 300;
+    letter-spacing: 2px;
+    margin-bottom: 50px;
+    text-transform: uppercase;
+}
+
+.joke-container {
+    margin-bottom: 40px;
+    min-height: 120px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.joke-text {
+    color: #b8bbb8;
+    font-size: 1.1rem;
+    line-height: 1.8;
+    letter-spacing: 0.5px;
+    margin-bottom: 20px;
+    min-height: 60px;
+}
+
+.joke-type {
+    color: #757a75;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 15px;
+}
+
+.button-group {
+    display: flex;
+    gap: 15px;
+    flex-direction: column;
+}
+
+button {
+    background: transparent;
+    border: 1px solid #4a9d6f;
+    color: #4a9d6f;
+    padding: 15px 30px;
+    font-size: 0.9rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    font-family: 'Courier New', monospace;
+    transition: all 0.3s ease;
+    border-radius: 2px;
+    font-weight: 300;
+}
+
+button:hover {
+    background: rgba(74, 157, 111, 0.1);
+    border-color: #4a9d6f;
+}
+
+button:active {
+    transform: scale(0.98);
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.loading {
+    color: #757a75;
+    text-align: center;
+    padding: 20px 0;
+    font-size: 0.9rem;
+    letter-spacing: 1px;
+}
+
+.error {
+    color: #c84841;
+    padding: 15px;
+    background: rgba(200, 72, 65, 0.1);
+    border: 1px solid #c84841;
+    border-radius: 2px;
+    margin-bottom: 20px;
+    font-size: 0.9rem;
+    letter-spacing: 0.5px;
+}
+
+.divider {
+    height: 1px;
+    background: #2a3229;
+    margin: 40px 0;
+}
+
+.nav-link {
+    color: #757a75;
+    text-decoration: none;
+    font-size: 0.85rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: color 0.3s ease;
+    display: inline-block;
+    margin-top: 20px;
+}
+
+.nav-link:hover {
+    color: #4a9d6f;
+}
+
+@media (max-width: 600px) {
+    .card {
+        padding: 40px 25px;
+    }
+    
+    h1 {
+        font-size: 2rem;
+        margin-bottom: 30px;
+    }
+    
+    .joke-text {
+        font-size: 1rem;
+    }
+    
+    button {
+        padding: 12px 20px;
+        font-size: 0.85rem;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <h1>JOKE</h1>
+        
+        <div id="error-message" class="error" style="display: none;"></div>
+
+        <div class="joke-container">
+            <div class="joke-type" id="joke-type"></div>
+            <div class="joke-text" id="joke-text" class="loading">
+                Loading joke...
+            </div>
+        </div>
+
+        <div class="button-group">
+            <button id="new-joke-btn" onclick="getNewJoke()">Get New Joke</button>
+            <button id="random-type-btn" onclick="getRandomType()">Random Type</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <a href="index.html" class="nav-link">← Back to Weather</a>
+    </div>
+</div>
+
+<script>
+const jokeText = document.getElementById('joke-text');
+const jokeType = document.getElementById('joke-type');
+const errorMessage = document.getElementById('error-message');
+const newJokeBtn = document.getElementById('new-joke-btn');
+const randomTypeBtn = document.getElementById('random-type-btn');
+
+const jokeTypes = ['general', 'programming', 'knock-knock'];
+
+function showError(message) {
+    errorMessage.textContent = message;
+    errorMessage.style.display = 'block';
+    jokeText.textContent = '';
+    jokeType.textContent = '';
+}
+
+function hideError() {
+    errorMessage.style.display = 'none';
+}
+
+async function getJoke(type = null) {
+    try {
+        hideError();
+        jokeText.textContent = 'Loading joke...';
+        jokeText.classList.add('loading');
+        newJokeBtn.disabled = true;
+        randomTypeBtn.disabled = true;
+
+        let url = 'https://official-joke-api.appspot.com/random_joke';
+        
+        if (type && type !== 'random') {
+            url = `https://official-joke-api.appspot.com/jokes/${type}/random`;
+        }
+
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            throw new Error('Failed to fetch joke');
+        }
+
+        const data = await response.json();
+
+        // Handle both single joke and array response
+        const joke = Array.isArray(data) ? data[0] : data;
+
+        jokeType.textContent = `Type: ${joke.type || 'general'}`;
+        
+        if (joke.setup && joke.delivery) {
+            jokeText.innerHTML = `${joke.setup}<br><br><strong>${joke.delivery}</strong>`;
+        } else {
+            jokeText.textContent = joke.joke || 'Could not load joke';
+        }
+
+        jokeText.classList.remove('loading');
+
+    } catch (error) {
+        showError('Error loading joke. Please try again.');
+        console.error('Joke API Error:', error);
+    } finally {
+        newJokeBtn.disabled = false;
+        randomTypeBtn.disabled = false;
+    }
+}
+
+function getNewJoke() {
+    getJoke();
+}
+
+function getRandomType() {
+    const randomType = jokeTypes[Math.floor(Math.random() * jokeTypes.length)];
+    getJoke(randomType);
+}
+
+// Load initial joke on page load
+getJoke();
+</script>
+
+</body>
+</html>
