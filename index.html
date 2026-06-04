@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weather</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Courier New', monospace;
+    background: #0a0e0d;
+    color: #b8bbb8;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.container {
+    width: 100%;
+    max-width: 600px;
+}
+
+.card {
+    background: #121514;
+    padding: 60px 40px;
+    border: 1px solid #2a3229;
+    border-radius: 2px;
+    backdrop-filter: blur(10px);
+}
+
+h1 {
+    color: #4a9d6f;
+    font-size: 2.5rem;
+    font-weight: 300;
+    letter-spacing: 2px;
+    margin-bottom: 50px;
+    text-transform: uppercase;
+}
+
+.location {
+    color: #757a75;
+    font-size: 0.9rem;
+    letter-spacing: 1px;
+    margin-bottom: 60px;
+    text-transform: uppercase;
+    font-weight: 300;
+}
+
+#weather {
+    margin-bottom: 50px;
+}
+
+.metric {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 0;
+    border-bottom: 1px solid #1a1d1c;
+    font-size: 1rem;
+    letter-spacing: 0.5px;
+}
+
+.metric:last-child {
+    border-bottom: none;
+}
+
+.metric-label {
+    color: #757a75;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-size: 0.85rem;
+    font-weight: 300;
+}
+
+.metric-value {
+    color: #4a9d6f;
+    font-size: 1.3rem;
+    font-weight: 300;
+    letter-spacing: 0.5px;
+}
+
+.summary {
+    margin-top: 50px;
+    padding: 30px;
+    background: rgba(74, 157, 111, 0.05);
+    border: 1px solid #2a3229;
+    border-radius: 2px;
+    line-height: 1.8;
+    color: #b8bbb8;
+    font-size: 0.95rem;
+    letter-spacing: 0.5px;
+}
+
+.summary strong {
+    color: #4a9d6f;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 400;
+    display: block;
+    margin-bottom: 12px;
+    font-size: 0.85rem;
+}
+
+.loading {
+    color: #757a75;
+    text-align: center;
+    padding: 40px 0;
+    font-size: 0.9rem;
+    letter-spacing: 1px;
+}
+
+.error {
+    color: #c84841;
+    text-align: center;
+    padding: 40px 0;
+    font-size: 0.9rem;
+    letter-spacing: 1px;
+}
+
+@media (max-width: 600px) {
+    .card {
+        padding: 40px 25px;
+    }
+    
+    h1 {
+        font-size: 2rem;
+        margin-bottom: 30px;
+    }
+    
+    .metric {
+        padding: 15px 0;
+        font-size: 0.95rem;
+    }
+    
+    .metric-value {
+        font-size: 1.1rem;
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <div class="card">
+        <h1>WEATHER</h1>
+        <p class="location">Location: 25.57703, -80.36465</p>
+
+        <div id="weather" class="loading">
+            Loading...
+        </div>
+
+        <div class="summary" id="summary"></div>
+    </div>
+</div>
+
+<script>
+const LAT = 25.57703;
+const LON = -80.36465;
+
+async function loadWeather() {
+    try {
+        const url =
+            `https://api.open-meteo.com/v1/forecast` +
+            `?latitude=${LAT}` +
+            `&longitude=${LON}` +
+            `&current=temperature_2m,relative_humidity_2m,wind_speed_10m` +
+            `&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max` +
+            `&timezone=auto`;
+
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('Weather data unavailable');
+        
+        const data = await response.json();
+
+        const current = data.current;
+        const daily = data.daily;
+
+        document.getElementById("weather").innerHTML = `
+            <div class="metric">
+                <span class="metric-label">Temperature</span>
+                <span class="metric-value">${current.temperature_2m}°C</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label">Humidity</span>
+                <span class="metric-value">${current.relative_humidity_2m}%</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label">Wind Speed</span>
+                <span class="metric-value">${current.wind_speed_10m} km/h</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label">High</span>
+                <span class="metric-value">${daily.temperature_2m_max[0]}°C</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label">Low</span>
+                <span class="metric-value">${daily.temperature_2m_min[0]}°C</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label">Rain Chance</span>
+                <span class="metric-value">${daily.precipitation_probability_max[0]}%</span>
+            </div>
+        `;
+
+        let summary =
+            `Today's high will be ${daily.temperature_2m_max[0]}°C and low ${daily.temperature_2m_min[0]}°C. `;
+
+        if(daily.precipitation_probability_max[0] > 60){
+            summary += "Rain is likely today.";
+        } else if(daily.precipitation_probability_max[0] > 30){
+            summary += "There is a moderate chance of rain.";
+        } else {
+            summary += "Rain is unlikely.";
+        }
+
+        document.getElementById("summary").innerHTML =
+            `<strong>Daily Summary</strong>${summary}`;
+
+    } catch (error) {
+        document.getElementById("weather").innerHTML = `<div class="error">Error loading weather data</div>`;
+        document.getElementById("summary").innerHTML = '';
+    }
+}
+
+loadWeather();
+</script>
+
+</body>
+</html>
